@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Room</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <header class="flex justify-between items-center px-6 py-4 bg-white shadow-md">
+        <h1 class="text-2xl font-bold text-gray-800">CHAT ROOM</h1>
+        <span class="text-lg font-semibold text-gray-600"><%= username %></span>
+    </header>
+
+    <main class="flex-1 max-w-4xl mx-auto w-full p-4 flex flex-col">
+        <div id="messages" class="flex-1 overflow-y-auto space-y-4 p-4 bg-white rounded-xl shadow-md mb-4"></div>
+
+        <!-- made button so that i can access and search for room name -->
+        <div class="flex space-x-2 mb-4">
+            <input type="text" id="roomname" placeholder="name of this room" 
+                   class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <button id="searchroom" 
+                    class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition">searchfortheroom</button>
+        </div>
+
+        <!-- message input box -->
+        <div class="flex space-x-2 mb-4">
+            <input id="messageInput" type="text" placeholder="Type a message" 
+                   class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-400">
+            <button id="sendBtn" 
+                    class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition">Send</button>
+        </div>
+
+        <!-- button to leave the room -->
+        <button id="roomleave" 
+                class="w-full bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition mb-6">leave the room</button>
+
+        <div class="flex justify-between">
+            <a href="/profile" class="text-blue-500 font-semibold hover:underline">back to profile</a>
+            <a href="/logout" class="text-red-500 font-semibold hover:underline">logout</a>
+        </div>
+    </main>
+
+    <!-- this scipt tag is use to bring socket.io's js so that i can use it  -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        
+        const socket = io();
+
+        // bring user name as a parameter from the server side while rendering 
+        const username = "<%= username %>";
+
+        // Join a room and room name will be equal to room i chose in the upper input colunn 
+        let room;
+        document.getElementById("searchroom").addEventListener('click',()=>{
+            room=document.getElementById('roomname').value;//bring the input box and acces its value
+            socket.emit('join_room',room);//emit a event name join_room will access later in the server side 
+        })
+
+        document.getElementById('sendBtn').addEventListener('click', () => {
+            const msg = document.getElementById('messageInput').value;
+            socket.emit('send_message', { room: room, text: msg ,username:username});//emit a event send_message
+            document.getElementById('messageInput').value = '';
+        })
+
+        document.getElementById("roomleave").addEventListener('click',()=>{
+            socket.emit('leave',room);//emmit a event named as leave with an argument room
+            document.getElementById('messages').innerHTML = '';
+        })
+        
+        //socket.on means when we recive some thing in front end and 'recive message' is a event that is sent by the server
+        socket.on('receive_message', (data) => {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = "max-w-xs px-4 py-2 rounded-lg shadow-md inline-block";
+            msgDiv.textContent = data.text;
+
+            const sendername=document.createElement('div');
+            sendername.textContent=data.sender;
+            sendername.className="text-sm font-semibold text-blue-500 cursor-pointer";
+
+            sendername.addEventListener('click',()=>{
+                window.location.href = `/nonuserprofile/${data.sender}` ;
+            })
+
+            const wrapper=document.createElement('div');
+            wrapper.className="flex flex-col";
+
+            wrapper.appendChild(sendername);
+            wrapper.appendChild(msgDiv);
+
+            if(username===data.sender){
+                wrapper.classList.add("items-end");
+                msgDiv.classList.add("bg-green-100","text-gray-800");
+            } else {
+                wrapper.classList.add("items-start");
+                msgDiv.classList.add("bg-gray-200","text-gray-800");
+            }
+
+            document.getElementById('messages').appendChild(wrapper);
+        });
+
+    </script>
+</body>
+</html>
